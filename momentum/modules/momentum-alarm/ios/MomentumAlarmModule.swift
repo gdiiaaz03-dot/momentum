@@ -3,6 +3,7 @@ import Foundation
 import SwiftUI
 #if canImport(AlarmKit)
 import AlarmKit
+import ActivityKit
 #endif
 
 #if canImport(AlarmKit)
@@ -10,14 +11,20 @@ import AlarmKit
 struct MomentumAlarmMetadata: AlarmMetadata {}
 #endif
 
-/// Thin wrapper around AlarmKit. JS decides *when* alarms ring (including the
-/// strict-mode backup chain); this module only schedules and cancels them.
+internal class AlarmUnsupportedException: Exception {
+  override var reason: String {
+    "AlarmKit needs iOS 26 or later"
+  }
+}
+
 public class MomentumAlarmModule: Module {
   public func definition() -> ModuleDefinition {
     Name("MomentumAlarm")
 
     Function("isSupported") { () -> Bool in
-      if #available(iOS 26.0, *) { return true }
+      if #available(iOS 26.0, *) {
+        return true
+      }
       return false
     }
 
@@ -35,44 +42,60 @@ public class MomentumAlarmModule: Module {
       return "unsupported"
     }
 
-    /// Schedules a one-time alarm. Returns its id.
     AsyncFunction("scheduleAt") { (epochMs: Double, title: String, gentle: Bool) async throws -> String in
       #if canImport(AlarmKit)
       if #available(iOS 26.0, *) {
         let id = UUID()
         let date = Date(timeIntervalSince1970: epochMs / 1000)
-        let stop = AlarmButton(text: "Stop", textColor: .white, systemImageName: "stop.circle")
-        let alert = AlarmPresentation.Alert(title: LocalizedStringResource(stringLiteral: title), stopButton: stop)
+        let stopButton = AlarmButton(
+          text: LocalizedStringResource(stringLiteral: "Stop"),
+          textColor: Color.white,
+          systemImageName: "stop.circle"
+        )
+        let alert = AlarmPresentation.Alert(
+          title: LocalizedStringResource(stringLiteral: title),
+          stopButton: stopButton,
+          secondaryButton: nil,
+          secondaryButtonBehavior: nil
+        )
         let attributes = AlarmAttributes<MomentumAlarmMetadata>(
           presentation: AlarmPresentation(alert: alert),
+          metadata: MomentumAlarmMetadata(),
           tintColor: Color(red: 1.0, green: 0.48, blue: 0.24)
         )
         let sound: AlertConfiguration.AlertSound = gentle ? .named("momentum_wake.caf") : .default
         let config = AlarmManager.AlarmConfiguration<MomentumAlarmMetadata>(
-          schedule: .fixed(date),
+          countdownDuration: nil,
+          schedule: Alarm.Schedule.fixed(date),
           attributes: attributes,
+          stopIntent: nil,
+          secondaryIntent: nil,
           sound: sound
         )
         _ = try await AlarmManager.shared.schedule(id: id, configuration: config)
         return id.uuidString
       }
       #endif
-      throw Exception(name: "Unsupported", description: "AlarmKit needs iOS 26 or later")
+      throw AlarmUnsupportedException()
     }
 
     Function("cancel") { (id: String) in
       #if canImport(AlarmKit)
-      if #available(iOS 26.0, *), let uuid = UUID(uuidString: id) {
-        try? AlarmManager.shared.cancel(id: uuid)
+      if #available(iOS 26.0, *) {
+        if let uuid = UUID(uuidString: id) {
+          try? AlarmManager.shared.cancel(id: uuid)
+        }
       }
       #endif
     }
 
-    Function("cancelAll") {
+    Function("cancelAll") { () in
       #if canImport(AlarmKit)
       if #available(iOS 26.0, *) {
         let alarms = (try? AlarmManager.shared.alarms) ?? []
-        for alarm in alarms { try? AlarmManager.shared.cancel(id: alarm.id) }
+        for alarm in alarms {
+          try? AlarmManager.shared.cancel(id: alarm.id)
+        }
       }
       #endif
     }

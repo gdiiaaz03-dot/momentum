@@ -38,6 +38,7 @@ jobs:
       - name: Build (unsigned)
         run: |
           cd "$APP_DIR"
+          set -o pipefail
           xcodebuild \
             -workspace ios/Momentum.xcworkspace \
             -scheme Momentum \
@@ -46,7 +47,11 @@ jobs:
             -destination 'generic/platform=iOS' \
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
-            build
+            build 2>&1 | tee build.log
+
+      - name: Show compile errors
+        if: failure()
+        run: cd "$APP_DIR" && grep -E "error:" build.log | sort -u | head -40 | sed 's/^/::error::/' || true
 
       - name: Package Momentum.ipa
         run: |

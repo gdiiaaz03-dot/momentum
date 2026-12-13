@@ -1,0 +1,7 @@
+{
+  "platforms": ["apple"],
+  "apple": {
+    "modules": ["MomentumAlarmModule"],
+    "podspecPath": ["ios/MomentumAlarm.podspec"]
+  }
+}

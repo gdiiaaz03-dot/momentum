@@ -1,0 +1,65 @@
+{
+  "expo": {
+    "name": "Momentum",
+    "slug": "momentum",
+    "scheme": "momentum",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.glenda.momentum",
+      "infoPlist": {
+        "NSAlarmKitUsageDescription": "Momentum uses alarms to wake you up and keep ringing until you scan your wake code.",
+        "NSCameraUsageDescription": "Momentum uses the camera to scan your wake code and turn off the alarm.",
+        "NSLocationWhenInUseUsageDescription": "Momentum uses your location to show today's weather.",
+        "NSCalendarsFullAccessUsageDescription": "Momentum shows your first event of the day.",
+        "NSCalendarsUsageDescription": "Momentum shows your first event of the day."
+      }
+    },
+    "plugins": [
+      "./plugins/withMomentumSigning",
+      "expo-router",
+      "expo-dev-client",
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "deploymentTarget": "26.0"
+          }
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Momentum uses the camera to scan your wake code and turn off the alarm.",
+          "recordAudioAndroid": false
+        }
+      ],
+      "expo-notifications",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Momentum uses your location to show today's weather."
+        }
+      ],
+      [
+        "expo-calendar",
+        {
+          "calendarPermission": "Momentum shows your first event of the day."
+        }
+      ],
+      [
+        "@kingstinct/react-native-healthkit",
+        {
+          "NSHealthShareUsageDescription": "Momentum reads your sleep to show how you slept.",
+          "NSHealthUpdateUsageDescription": "Momentum saves your workouts to Apple Health."
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": false
+    }
+  }
+}

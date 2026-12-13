@@ -30,7 +30,7 @@ jobs:
           cache-dependency-path: '**/package-lock.json'
 
       - name: Install JS dependencies
-        run: cd "$APP_DIR" && npm ci
+        run: cd "$APP_DIR" && npm ci --legacy-peer-deps
 
       - name: Generate the iOS project
         run: cd "$APP_DIR" && npx expo prebuild --platform ios --clean

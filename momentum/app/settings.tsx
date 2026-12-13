@@ -1,11 +1,11 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
+import { Alert, Pressable, ScrollView, Share, Switch, Text, TextInput, View } from 'react-native';
 import { AlarmNative } from '../modules/momentum-alarm';
 import { syncAlarms } from '../src/alarm';
 import { connectHealth } from '../src/health';
 import { syncReminders } from '../src/notifications';
-import { getSettings, saveSettings, type Settings } from '../src/storage';
+import { getSettings, makeToken, saveSettings, type Settings } from '../src/storage';
 import { Body, Button, C, Card, Label, s } from '../src/ui';
 
 const DAY = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
@@ -61,6 +61,12 @@ export default function SettingsScreen() {
   useFocusEffect(useCallback(() => { getSettings().then(setSt); }, []));
   if (!st) return <View style={s.screen} />;
   const set = (patch: Partial<Settings>) => setSt({ ...st, ...patch });
+  const newNfcCode = async () => {
+    const next = { ...st, nfcToken: makeToken(), strictMode: true };
+    setSt(next);
+    await saveSettings(next);
+    await syncAlarms();
+  };
 
   const save = async () => {
     await saveSettings(st);
@@ -92,10 +98,28 @@ export default function SettingsScreen() {
       <Card>
         <Label>Strict mode</Label>
         <Toggle label="Keep ringing until I scan" value={st.strictMode} onChange={v => set({ strictMode: v })} />
-        <Body dim>{st.wakeCode ? 'Wake code paired ✓' : 'No wake code yet'}</Body>
-        <Button title={st.wakeCode ? 'Re-pair wake code' : 'Pair wake code'} kind="ghost" onPress={async () => { await saveSettings(st); router.push('/wake?mode=pair'); }} />
+        <Body dim>{st.wakeCode ? 'QR code paired ✓' : 'No QR code yet (optional backup)'}</Body>
+        <Button title={st.wakeCode ? 'Re-pair QR code' : 'Pair QR code'} kind="ghost" onPress={async () => { await saveSettings(st); router.push('/wake?mode=pair'); }} />
         <Body dim>Rings again every</Body>
         <Stepper value={st.backupEveryMin} min={2} max={10} fmt={n => `${n} min`} onChange={n => set({ backupEveryMin: n })} />
+      </Card>
+
+      <Card>
+        <Label>NFC tag</Label>
+        {st.nfcToken ? (
+          <>
+            <Body dim>In Shortcuts: Automation, + , NFC, scan your tag, Run Immediately, then add "Open URLs" with this link:</Body>
+            <Text selectable style={[s.input, { fontFamily: 'Menlo', fontSize: 14 }]}>{`momentum://wake?code=${st.nfcToken}`}</Text>
+            <Button title="Copy or share link" kind="ghost" onPress={() => Share.share({ message: `momentum://wake?code=${st.nfcToken}` })} />
+            <Button title="Make a new code" kind="ghost" onPress={newNfcCode} />
+            <Body dim>Making a new code means updating the Shortcut too.</Body>
+          </>
+        ) : (
+          <>
+            <Body dim>Tap an NFC sticker to stop the alarm. Uses a free Shortcuts automation.</Body>
+            <Button title="Set up NFC tag" kind="ghost" onPress={newNfcCode} />
+          </>
+        )}
       </Card>
 
       <Card>

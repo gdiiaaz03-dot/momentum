@@ -1,5 +1,5 @@
 import { AlarmNative } from '../modules/momentum-alarm';
-import { dayKey, getChains, getSettings, saveChains, updateMorning, type AlarmChain, type Settings } from './storage';
+import { dayKey, getChains, getSettings, hasWakeMethod, saveChains, updateMorning, type AlarmChain, type Settings } from './storage';
 
 const DAYS_AHEAD = 3;
 
@@ -43,7 +43,7 @@ export async function syncAlarms() {
     const main = await AlarmNative.scheduleAt(wake, 'Time to rise', s.gentleWake);
     if (main) ids.push(main);
     let lastAt = wake.getTime();
-    if (s.strictMode && s.wakeCode) {
+    if (s.strictMode && hasWakeMethod(s)) {
       for (let i = 1; i <= s.backupCount; i++) {
         const at = new Date(wake.getTime() + i * s.backupEveryMin * 60000);
         const id = await AlarmNative.scheduleAt(at, 'Scan your wake code to stop', false);
@@ -60,7 +60,7 @@ export async function syncAlarms() {
 /** The chain that should currently be holding you at the wake screen, if any. */
 export async function activeChain(): Promise<AlarmChain | null> {
   const s = await getSettings();
-  if (!s.strictMode || !s.wakeCode) return null;
+  if (!s.strictMode || !hasWakeMethod(s)) return null;
   const now = Date.now();
   const chains = await getChains();
   return chains.find(c => !c.dismissed && now >= c.mainAt - 60000 && now <= c.lastAt + 10 * 60000) ?? null;

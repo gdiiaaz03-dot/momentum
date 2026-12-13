@@ -7,16 +7,34 @@ import { getSettings, saveSettings } from '../src/storage';
 import { Body, Button, C, H1, s } from '../src/ui';
 
 export default function Wake() {
-  const { mode } = useLocalSearchParams<{ mode?: string }>();
+  const { mode, code } = useLocalSearchParams<{ mode?: string; code?: string }>();
   const pairing = mode === 'pair';
   const router = useRouter();
   const [perm, requestPerm] = useCameraPermissions();
-  const [msg, setMsg] = useState(pairing ? 'Point at the code you want to use.' : 'Walk to your wake code and scan it.');
+  const [msg, setMsg] = useState(pairing ? 'Point at the code you want to use.' : 'Tap your NFC tag or scan your wake code.');
   const busy = useRef(false);
 
   useEffect(() => {
     if (perm && !perm.granted && perm.canAskAgain) requestPerm();
   }, [perm, requestPerm]);
+
+  // Opened by the Shortcuts NFC automation: momentum://wake?code=SECRET
+  useEffect(() => {
+    if (!code || pairing) return;
+    (async () => {
+      const st = await getSettings();
+      if (st.nfcToken && code === st.nfcToken) await finish(st.playlistUrl);
+      else setMsg("That tag isn't linked to Momentum. Check the code in Settings.");
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [code]);
+
+  const finish = async (playlistUrl: string) => {
+    busy.current = true;
+    await dismissToday();
+    if (playlistUrl) Linking.openURL(playlistUrl).catch(() => {});
+    router.replace('/morning');
+  };
 
   const onScan = async ({ data }: { data: string }) => {
     if (busy.current) return;
@@ -29,14 +47,12 @@ export default function Wake() {
       setTimeout(() => router.back(), 900);
       return;
     }
-    if (data !== st.wakeCode) {
+    if (data !== st.wakeCode && data !== st.nfcToken) {
       setMsg("That's not your wake code. Keep going.");
       setTimeout(() => (busy.current = false), 1200);
       return;
     }
-    await dismissToday();
-    if (st.playlistUrl) Linking.openURL(st.playlistUrl).catch(() => {});
-    router.replace('/morning');
+    await finish(st.playlistUrl);
   };
 
   return (

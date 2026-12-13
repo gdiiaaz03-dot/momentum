@@ -4,7 +4,7 @@ import { ScrollView, Text, View } from 'react-native';
 import { upcomingWakeTimes } from '../src/alarm';
 import { formatTarget } from '../src/data/workouts';
 import { planForToday, streak, type TodayPlan } from '../src/plan';
-import { getCheckIns, getSettings, getWorkouts, type Settings } from '../src/storage';
+import { getCheckIns, getSettings, getWorkouts, hasWakeMethod, type Settings } from '../src/storage';
 import { Body, Button, C, Card, H2, Label, s } from '../src/ui';
 
 export default function Home() {
@@ -44,11 +44,11 @@ export default function Home() {
         </Card>
       </View>
 
-      {settings.strictMode && !settings.wakeCode && (
+      {settings.strictMode && !hasWakeMethod(settings) && (
         <Card style={{ borderWidth: 1, borderColor: C.ember }}>
           <Label>Strict mode needs a wake code</Label>
-          <Body>Pair a QR code or barcode that lives outside your bedroom. The alarm keeps ringing until you scan it.</Body>
-          <Button title="Pair wake code" onPress={() => router.push('/wake?mode=pair')} />
+          <Body>Set up an NFC tag or QR code that lives outside your bedroom. The alarm keeps ringing until you scan it.</Body>
+          <Button title="Set it up in Settings" onPress={() => router.push('/settings')} />
         </Card>
       )}
 

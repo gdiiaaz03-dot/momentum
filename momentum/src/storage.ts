@@ -11,6 +11,8 @@ export type Settings = {
   strictMode: boolean;
   /** The QR/barcode value paired as the wake code. */
   wakeCode: string | null;
+  /** Secret passed in by the Shortcuts NFC automation: momentum://wake?code=... */
+  nfcToken: string | null;
   backupEveryMin: number;
   backupCount: number;
   sleepGoalHours: number;
@@ -31,6 +33,7 @@ export const DEFAULT_SETTINGS: Settings = {
   gentleWake: true,
   strictMode: true,
   wakeCode: null,
+  nfcToken: null,
   backupEveryMin: 4,
   backupCount: 8,
   sleepGoalHours: 7.5,
@@ -111,4 +114,13 @@ export function dayKey(d = new Date()) {
 export function fromDayKey(key: string) {
   const [y, m, d] = key.split('-').map(Number);
   return new Date(y, m - 1, d);
+}
+
+export const hasWakeMethod = (s: Settings) => !!(s.wakeCode || s.nfcToken);
+
+export function makeToken() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let t = '';
+  for (let i = 0; i < 16; i++) t += chars[Math.floor(Math.random() * chars.length)];
+  return t;
 }

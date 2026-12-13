@@ -1,17 +1,23 @@
-import { Stack, useRouter } from 'expo-router';
+import { Stack, usePathname, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
 import { activeChain, syncAlarms } from '../src/alarm';
 import { C } from '../src/ui';
 
 export default function RootLayout() {
   const router = useRouter();
+  const pathname = usePathname();
+  const path = useRef(pathname);
+  path.current = pathname;
 
   useEffect(() => {
     // Whenever the app opens during an alarm, go straight to the wake-code scanner.
     const check = async () => {
-      if (await activeChain()) router.replace('/wake');
+      if (await activeChain()) {
+        // Don't override an NFC deep link that's already on the wake screen.
+        if (path.current !== '/wake') router.replace('/wake');
+      }
       else syncAlarms().catch(() => {});
     };
     check();
